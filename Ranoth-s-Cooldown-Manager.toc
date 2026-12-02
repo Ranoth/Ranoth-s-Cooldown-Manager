@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: |cffc66ff0Ranoth's Cooldown Manager|r
 ## Notes: Ranoth's very own Cooldown Manager extension!
 ## Author: Ranoth_
