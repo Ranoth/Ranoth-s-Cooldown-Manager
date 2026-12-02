@@ -13,6 +13,6 @@ The addon will stack cooldown viewers and resource bars together, anchoring them
 
 You can keep the looks of icons and resource bars except for the class resource bar default but you also have a few skinning options available for additional customization.
 
-As a bonus, you have a charges counter on the Healthstone and you can track spells, equipped items and bag items that are not available inside of the default Blizzard interface using the Custom Trackers menu.
+As a bonus, you have a charge counter on the Healthstone and you can track spells, equipped items and bag items that are not available inside of the default Blizzard interface using the Custom Trackers menu.
 
-> I have not tested this addon for other classes than my own. Although it should work for other classes as well, your experience may vary. If it does, I would love if you would share your feedback either in the comments of the Curseforge page for the addon or open a new issue on Github using the tempate!
+> I have not tested this addon for other classes than Warlock and Shaman. Although it should work for all classes, your experience may vary. If it does, I would love if you would share your feedback either in the comments of the Curseforge page for the addon or open a new issue on Github!
