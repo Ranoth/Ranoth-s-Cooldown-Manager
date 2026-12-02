@@ -12,6 +12,10 @@ local defaults, notify = Internal.defaults, Internal.notify
 
 local rawSetAlpha = getmetatable(UIParent).__index.SetAlpha
 local hiddenBlizzard = {} -- Blizzard frame -> true while our custom bar replaces it
+local nativeOpacity = setmetatable({}, { __mode = "k" })
+local nativeFrames = {}
+local alphaAnimationOwners = setmetatable({}, { __mode = "k" })
+local hookedAlphaAnimations = setmetatable({}, { __mode = "k" })
 local alphaHooked = {}
 local alphaAnimations = {}
 local settingAlpha = false
@@ -81,6 +85,7 @@ local function setBlizzardHidden(frame, hide)
             for _, method in ipairs({ "SetAlpha", "SetAlphaFromBoolean", "Show" }) do
                 if frame[method] then pcall(hooksecurefunc, frame, method, forceHidden) end
             end
+
             pcall(frame.HookScript, frame, "OnShow", forceHidden)
             hookAnimations(frame)
         end
@@ -92,6 +97,142 @@ local function setBlizzardHidden(frame, hide)
         rawSetAlpha(frame, 1)
         if not next(hiddenBlizzard) then enforcer:Hide() end
     end
+end
+
+local function restoreNativeOpacity(frame)
+    local state = frame and nativeOpacity[frame]
+    if not state then return end
+    nativeOpacity[frame] = nil
+    if not issecretvalue(state.base) then rawSetAlpha(frame, state.base) end
+    for animation, values in pairs(state.animations) do
+        alphaAnimationOwners[animation] = nil
+        if values.setFrom then values.setFrom(animation, values.from) end
+        if values.setTo then values.setTo(animation, values.to) end
+    end
+end
+
+local function rawAnimationSetter(animation, method)
+    local mt = getmetatable(animation)
+    local methods = mt and mt.__index
+    if type(methods) == "table" and methods[method] then return methods[method] end
+    return animation[method]
+end
+
+local function hookAlphaAnimation(animation, frame, state)
+    local values = state.animations[animation]
+    if not values then
+        local from, to = animation:GetFromAlpha(), animation:GetToAlpha()
+        values = {
+            from = not issecretvalue(from) and from or nil,
+            to = not issecretvalue(to) and to or nil,
+            setFrom = rawAnimationSetter(animation, "SetFromAlpha"),
+            setTo = rawAnimationSetter(animation, "SetToAlpha"),
+        }
+        state.animations[animation] = values
+    end
+    alphaAnimationOwners[animation] = frame
+    if not hookedAlphaAnimations[animation] then
+        hookedAlphaAnimations[animation] = true
+        if animation.SetFromAlpha then
+            hooksecurefunc(animation, "SetFromAlpha", function(target, alpha)
+                local owner = alphaAnimationOwners[target]
+                local current = owner and nativeOpacity[owner]
+                local original = current and current.animations[target]
+                if not original or original.writing or issecretvalue(alpha) then return end
+                original.from = alpha
+                original.writing = true
+                if original.setFrom then original.setFrom(target, alpha * current.opacity) end
+                original.writing = false
+            end)
+        end
+        if animation.SetToAlpha then
+            hooksecurefunc(animation, "SetToAlpha", function(target, alpha)
+                local owner = alphaAnimationOwners[target]
+                local current = owner and nativeOpacity[owner]
+                local original = current and current.animations[target]
+                if not original or original.writing or issecretvalue(alpha) then return end
+                original.to = alpha
+                original.writing = true
+                if original.setTo then original.setTo(target, alpha * current.opacity) end
+                original.writing = false
+            end)
+        end
+    end
+    return values
+end
+
+local function applyNativeAlphaAnimations(frame, state)
+    if not frame.GetAnimationGroups then return end
+    for _, group in ipairs({ frame:GetAnimationGroups() }) do
+        if group.GetAnimations then
+            for _, animation in ipairs({ group:GetAnimations() }) do
+                if animation:GetObjectType() == "Alpha" and animation.GetFromAlpha and animation.GetToAlpha then
+                    local values = hookAlphaAnimation(animation, frame, state)
+                    values.writing = true
+                    if values.setFrom and values.from ~= nil then
+                        values.setFrom(animation, values.from * state.opacity)
+                    end
+                    if values.setTo and values.to ~= nil then
+                        values.setTo(animation, values.to * state.opacity)
+                    end
+                    values.writing = false
+                end
+            end
+        end
+    end
+end
+
+local function setNativeOpacity(frame, opacity)
+    if not frame then return end
+    local state = nativeOpacity[frame]
+    if not state then
+        if opacity == 1 then return end
+        local base = frame:GetAlpha()
+        if issecretvalue(base) then return end
+        state = { base = base, opacity = opacity, applied = base * opacity, writing = true, animations = {} }
+        nativeOpacity[frame] = state
+        hooksecurefunc(frame, "SetAlpha", function(target, alpha)
+            local current = nativeOpacity[target]
+            if not current or current.writing then return end
+            if issecretvalue(alpha) then return end
+            current.base = alpha
+            current.applied = alpha * current.opacity
+            current.writing = true
+            rawSetAlpha(target, current.applied)
+            current.writing = false
+        end)
+        rawSetAlpha(frame, state.applied)
+        state.writing = false
+    else
+        local current = frame:GetAlpha()
+        if issecretvalue(current) then return end
+        if current ~= state.applied then state.base = current end
+        state.opacity = opacity
+        state.applied = state.base * opacity
+        if current ~= state.applied then
+            state.writing = true
+            rawSetAlpha(frame, state.applied)
+            state.writing = false
+        end
+    end
+    applyNativeAlphaAnimations(frame, state)
+end
+
+function Bars:ApplyResourceOpacity()
+    local Resources = RanothsCooldownManager:GetModule("Resources")
+    for _, key in ipairs({ "CastBar", "Mana" }) do
+        local frame = not self:IsCustom(key) and Resources:Get(key) or nil
+        local previous = nativeFrames[key]
+        if previous and previous ~= frame then restoreNativeOpacity(previous) end
+        nativeFrames[key] = frame
+        if frame then setNativeOpacity(frame, self.db.profile[key].opacity) end
+    end
+end
+
+function Bars:OnResourceChanged()
+    if self:IsCustom("CastBar") or self:IsCustom("Mana") then self:ApplyResourceOpacity() end
+    self:SyncBlizzard()
+    self:ApplyResourceOpacity()
 end
 
 function Bars:StyleAll()
@@ -118,6 +259,7 @@ end
 
 function Bars:RefreshAll()
     self:StyleAll()
+    if self:IsCustom("CastBar") or self:IsCustom("Mana") then self:ApplyResourceOpacity() end
     self:SyncBlizzard()
     self:RefreshCast()
     self:RefreshPower()
@@ -126,6 +268,7 @@ function Bars:RefreshAll()
     for _, key in ipairs({ "CastBar", "Mana" }) do
         if not self:IsCustom(key) and frames[key] then setShown(key, false) end
     end
+    self:ApplyResourceOpacity()
 end
 
 --- True if the bar is drawn by us.
@@ -210,8 +353,9 @@ end
 
 function Bars:OnEnable()
     local Resources = RanothsCooldownManager:GetModule("Resources")
-    self:RegisterMessage(Resources.MESSAGES.AVAILABLE, "SyncBlizzard")
-    self:RegisterMessage(Resources.MESSAGES.CHANGED, "SyncBlizzard")
+    self:RegisterMessage(Resources.MESSAGES.AVAILABLE, "OnResourceChanged")
+    self:RegisterMessage(Resources.MESSAGES.SHOWN, "OnResourceChanged")
+    self:RegisterMessage(Resources.MESSAGES.CHANGED, "OnResourceChanged")
     if not frames.CastBar then
         Internal.BuildCast()
         Internal.BuildPrimaryPower()
@@ -234,5 +378,9 @@ end
 function Bars:OnDisable()
     if self.eventFrame then self.eventFrame:UnregisterAllEvents() end
     for frame in pairs(hiddenBlizzard) do setBlizzardHidden(frame, false) end
+    for key, frame in pairs(nativeFrames) do
+        restoreNativeOpacity(frame)
+        nativeFrames[key] = nil
+    end
     for _, frame in pairs(frames) do frame:Hide() end
 end

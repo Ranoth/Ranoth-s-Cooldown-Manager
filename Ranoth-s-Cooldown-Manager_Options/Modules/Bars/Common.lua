@@ -62,6 +62,14 @@ function Bars:CreateBarOptions(key, order, label)
             set = function(_, value) self:SetMode(key, value) end,
         }
     end
+    group.args.opacity = {
+        type = "range", order = 1.5, name = "Bar opacity",
+        desc = key == "ClassPower" and "Changes the opacity of the entire class power bar."
+            or "Applies to the custom bar and to Blizzard's bar when selected.",
+        min = 0, max = 1, step = 0.05, isPercent = true,
+        get = function() return s().opacity end,
+        set = set("opacity"),
+    }
     group.args.font = {
         type = "select", order = 6, name = "Font",
         values = function() return mediaValues("font") end, hidden = hiddenUnlessCustom,

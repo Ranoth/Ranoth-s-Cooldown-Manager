@@ -17,6 +17,7 @@ local cast
 
 Internal.defaults.profile.CastBar = Internal.merge(Internal.common(), {
     mode = "custom",
+    opacity = 1,
     color = { r = 1, g = 0.7, b = 0, a = 1 },
     channelColor = { r = 0.2, g = 0.9, b = 0.4, a = 1 },
     shieldColor = { r = 0.6, g = 0.6, b = 0.6, a = 1 },
@@ -126,7 +127,7 @@ local function endInterrupt()
     interrupt = nil
     local frame = frames.CastBar
     frame:SetScript("OnUpdate", nil)
-    frame:SetAlpha(1)
+    frame:SetAlpha(profile("CastBar").opacity)
     frame.flash:SetAlpha(0)
 end
 
@@ -139,7 +140,8 @@ local function onInterruptUpdate(frame)
         return
     end
     frame.flash:SetAlpha(t < INTERRUPT_FLASH and 0.6 * (1 - t / INTERRUPT_FLASH) or 0)
-    frame:SetAlpha(t > INTERRUPT_HOLD and 1 - (t - INTERRUPT_HOLD) / INTERRUPT_FADE or 1)
+    local opacity = profile("CastBar").opacity
+    frame:SetAlpha(opacity * (t > INTERRUPT_HOLD and 1 - (t - INTERRUPT_HOLD) / INTERRUPT_FADE or 1))
 end
 
 --- Play the interrupt effect on the custom cast bar.
@@ -162,7 +164,7 @@ function Bars:ShowInterrupt()
     frame.text:Show()
     frame.timeText:Hide()
     anchorCastText(frame)
-    frame:SetAlpha(1)
+    frame:SetAlpha(s.opacity)
     frame:SetScript("OnUpdate", onInterruptUpdate)
     setShown("CastBar", true)
     return true
@@ -267,6 +269,7 @@ end
 
 function Internal.StyleCast()
     local frame, s = frames.CastBar, profile("CastBar")
+    frame:SetAlpha(s.opacity)
     frame.bg:SetVertexColor(s.background.r, s.background.g, s.background.b, s.background.a)
     layoutCast(frame, s)
     styleBar(frame.bar, s)

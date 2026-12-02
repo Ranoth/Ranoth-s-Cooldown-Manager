@@ -19,6 +19,7 @@ local MANA = Internal.MANA
 
 Internal.defaults.profile.Mana = Internal.merge(Internal.common(), {
     mode = "custom",
+    opacity = 1,
     usePowerColor = true,
     color = { r = 0, g = 0.5, b = 1, a = 1 },
     showText = false,
@@ -72,6 +73,7 @@ end
 
 function Internal.StylePrimaryPower()
     local frame, s = frames.Mana, profile("Mana")
+    frame:SetAlpha(s.opacity)
     frame.bg:SetVertexColor(s.background.r, s.background.g, s.background.b, s.background.a)
     styleBorder(frame, s, "Mana")
     styleBar(frame.bar, s)

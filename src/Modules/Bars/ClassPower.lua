@@ -19,6 +19,7 @@ local WHITE, MAX_SEGMENTS = Internal.WHITE, Internal.MAX_SEGMENTS
 local DESTRUCTION = 3 -- Destruction always shows shard fragments.
 
 Internal.defaults.profile.ClassPower = Internal.merge(Internal.common(), {
+    opacity = 1,
     usePowerColor = true,
     color = { r = 1, g = 0.8, b = 0.2, a = 1 },
     inactive = { r = 0.15, g = 0.15, b = 0.15, a = 0.8 },
@@ -244,6 +245,7 @@ end
 
 function Internal.StyleClassPower()
     local frame, s = frames.ClassPower, profile("ClassPower")
+    frame:SetAlpha(s.opacity)
     frame.bg:SetVertexColor(s.background.r, s.background.g, s.background.b, s.background.a)
     styleBorder(frame, s, "ClassPower")
     frame.bg:SetShown(false)
