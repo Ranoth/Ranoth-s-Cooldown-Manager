@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.0.1...v1.0.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* Bump interface version ([2b9c345](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/2b9c345c5aaf7b8720628bb7603c2f581a4310b6))
+* Bump interface version ([d95029d](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/d95029dd6027e477359bc208d18197fd1981b320))
+
 ## [1.0.1](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.0.0...v1.0.1) (2026-11-09)
 
 
