@@ -1,6 +1,13 @@
 local addon_name = ...
 local Addon = LibStub("AceAddon-3.0"):GetAddon(addon_name)
 local Trackers = Addon:GetModule("CustomTrackers")
+function Trackers:GetEntryName(entry)
+    local info = entry.kind == "cooldown" and C_Spell.GetSpellInfo(entry.spellID)
+    return entry.kind == "slot" and (self.SLOTS[entry.slot] .. " (equipped item)")
+        or entry.kind == "item" and ((C_Item.GetItemNameByID(entry.itemID) or tostring(entry.itemID)) .. " (bag item)")
+        or entry.kind == "toy" and ((C_Item.GetItemNameByID(entry.itemID) or tostring(entry.itemID)) .. " (toy)")
+        or ((info and info.name or tostring(entry.spellID)) .. " (cooldown)")
+end
 local Internal = Trackers.Internal
 local Printer = Addon:GetModule("Printer")
 local Options = Addon:GetModule("Options")

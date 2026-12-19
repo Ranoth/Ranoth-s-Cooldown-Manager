@@ -6,5 +6,6 @@
     <Script file="SpellCooldown.lua"/>
     <Script file="ItemCooldown.lua"/>
     <Script file="Entries.lua"/>
+    <Script file="Settings.lua"/>
     <Script file="CustomTrackers.lua"/>
 </Ui>

@@ -8,7 +8,7 @@ local draft = { spellID = "", itemID = "", kind = "cooldown", slot = 6, group = 
 function Trackers:GetOptions()
     local args = {
         description = { type = "description", order = 1,
-            name = "Track spell cooldowns, equipped items, bag items, or toys by item ID. Empty equipment slots and uncollected toys hide their icons; equipped items without an on-use effect are hidden by default. Bag items stay visible and desaturated with a count of 0 when depleted. Custom buff tracking is not supported. Position is a slot in the combined icon group, managed here, not in Blizzard's menu. Custom icons follow the group's native icon scale, spacing, and row limit; RCM compact spacing only applies when Compact icons is enabled. Extra row space stays reserved while trackers are enabled to avoid combat overlap." },
+            name = "Track spell cooldowns, equipped items, bag items, or toys by item ID. Empty equipment slots and uncollected toys hide their icons; equipped items without an on-use effect are hidden by default. Bag items stay visible and desaturated with a count of 0 when depleted. Custom buff tracking is not supported. Enabled custom icons also appear among Blizzard's icons in its Cooldown Manager menu. Drag native or custom icons to position or move between visible viewers. Native moves use Blizzard's own drag handling, allowed categories, and layout saving; combined ordering and custom placement save separately in the RCM profile, not Blizzard's Undo. Right-click assignments remain available. Placement changes through RCM are unavailable during combat. Position is a slot in the combined icon group. Custom icons follow the group's native icon scale, spacing, and row limit; RCM compact spacing only applies when Compact icons is enabled. Extra row space stays reserved while trackers are enabled to avoid combat overlap." },
         spellID = { type = "input", name = "Spell ID", order = 2,
             hidden = function() return draft.kind ~= "cooldown" end,
             get = function() return draft.spellID end, set = function(_, value) draft.spellID = value end },
@@ -32,13 +32,10 @@ function Trackers:GetOptions()
             end },
     }
     for id, entry in pairs(self.db.profile.entries) do
-        local info = entry.kind == "cooldown" and C_Spell.GetSpellInfo(entry.spellID)
-        local name = entry.kind == "slot" and (SLOTS[entry.slot] .. " (equipped item)")
-            or entry.kind == "item" and ((C_Item.GetItemNameByID(entry.itemID) or tostring(entry.itemID)) .. " (bag item)")
-            or entry.kind == "toy" and ((C_Item.GetItemNameByID(entry.itemID) or tostring(entry.itemID)) .. " (toy)")
-            or ((info and info.name or tostring(entry.spellID)) .. " (cooldown)")
+        local name = self:GetEntryName(entry)
         local function set(field, value)
             entry[field] = value
+            if field == "position" or field == "group" then entry.followingCooldownIDs = nil end
             self:Refresh()
             Options:Refresh()
         end
@@ -59,7 +56,7 @@ function Trackers:GetOptions()
                 group = { type = "select", name = "Group", order = 2, values = GROUPS,
                     get = function() return entry.group end, set = function(_, value) set("group", value) end },
                 position = { type = "range", name = "Position", order = 3, min = 1, max = 100, step = 1,
-                    desc = "Slot in the combined icon group. Positions past the last icon append in ascending order; ties use tracker creation order.",
+                    desc = "Slot in the combined icon group. Positions past the last icon append in ascending order; ties use tracker creation order. Arranging icons in Blizzard's menu instead preserves their position relative to native icons, even when abilities are unavailable.",
                     get = function() return entry.position end, set = function(_, value) set("position", value) end },
                 remove = { type = "execute", name = "Remove tracker", order = 4, confirm = true,
                     func = function() self.db.profile.entries[id] = nil; self:Refresh(); Options:Refresh() end },

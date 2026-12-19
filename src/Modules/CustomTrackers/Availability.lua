@@ -47,6 +47,7 @@ end
 --- Spellbook and pet events fire often; only a tracked ability appearing or disappearing needs a full refresh.
 function Trackers:OnSpellbookChanged(event, unit)
     if (event == "UNIT_PET" or event == "PLAYER_SPECIALIZATION_CHANGED") and unit ~= "player" then return end
+    if event == "PLAYER_REGEN_ENABLED" then self:OnSettingsCombatEnded() end
     if event == "PLAYER_REGEN_ENABLED" and not availabilityDirty then return end
     availabilityDirty = true
     if InCombatLockdown() then return end

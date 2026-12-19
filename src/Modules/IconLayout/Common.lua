@@ -33,7 +33,8 @@ local contentHeights, contentWidths = {}, {}
 
 local function hasCustomItems(key)
     local Trackers = RanothsCooldownManager:GetModule("CustomTrackers", true)
-    return Trackers and Trackers.db and Trackers:HasActiveItems(key)
+    return Trackers and Trackers.db and (Trackers:HasActiveItems(key)
+        or Trackers.HasNativeOrder and Trackers:HasNativeOrder(key))
 end
 
 function IconLayout:GetContentHeight(key)

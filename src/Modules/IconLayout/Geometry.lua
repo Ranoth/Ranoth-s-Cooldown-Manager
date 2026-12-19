@@ -50,7 +50,7 @@ local function getActive(key)
         if ta ~= tb then return ta > tb end
         return a.left < b.left
     end)
-    if Trackers and Trackers.db then Trackers:OrderItems(active) end
+    if Trackers and Trackers.db then Trackers:OrderItems(active, key) end
     return active
 end
 

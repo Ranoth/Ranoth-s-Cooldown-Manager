@@ -104,10 +104,28 @@ function Trackers:SyncGeometry(key)
     end
 end
 
-function Trackers:OrderItems(active)
+function Trackers:HasNativeOrder(key)
+    local order = self.db.profile.nativeOrder
+    return self:IsEnabled() and order ~= nil and order[key] ~= nil and #order[key] > 0
+end
+
+function Trackers:OrderItems(active, key)
     local custom = {}
     for i = #active, 1, -1 do
         if active[i].frame.trackerID then custom[#custom + 1] = table.remove(active, i) end
+    end
+    key = key or custom[1] and self.db.profile.entries[custom[1].frame.trackerID].group
+    local order = key and self.db.profile.nativeOrder and self.db.profile.nativeOrder[key]
+    if order then
+        local indices, ranks = {}, {}
+        for index, id in ipairs(order) do indices[id] = index end
+        for index, item in ipairs(active) do
+            local frame = item.frame
+            local id = frame.GetCooldownID and frame:GetCooldownID()
+            ranks[item] = not issecretvalue(id) and indices[id] or nil
+            ranks[item] = ranks[item] or #order + index
+        end
+        table.sort(active, function(a, b) return ranks[a] < ranks[b] end)
     end
     table.sort(custom, function(a, b)
         local pa = self.db.profile.entries[a.frame.trackerID].position
@@ -115,9 +133,31 @@ function Trackers:OrderItems(active)
         if pa ~= pb then return pa < pb end
         return a.frame.trackerID < b.frame.trackerID
     end)
-    local previousPosition = 0
-    for _, item in ipairs(custom) do
-        local position = self.db.profile.entries[item.frame.trackerID].position
+    local previousPosition, nativePositions = 0, nil
+    for customIndex, item in ipairs(custom) do
+        local entry = self.db.profile.entries[item.frame.trackerID]
+        local position = entry.position
+        if entry.followingCooldownIDs then
+            if not nativePositions then
+                nativePositions = {}
+                local nativeIndex = 0
+                for _, value in ipairs(active) do
+                    local frame = value.frame
+                    if not frame.trackerID then
+                        nativeIndex = nativeIndex + 1
+                        local id = frame.GetCooldownID and frame:GetCooldownID()
+                        if id and not issecretvalue(id) then nativePositions[id] = nativeIndex end
+                    end
+                end
+            end
+            position = #active + 1
+            for _, id in ipairs(entry.followingCooldownIDs) do
+                if nativePositions[id] then
+                    position = nativePositions[id] + customIndex - 1
+                    break
+                end
+            end
+        end
         -- Keep ties and positions beyond the last slot in the same sorted order.
         position = math.min(math.max(position, previousPosition + 1), #active + 1)
         table.insert(active, position, item)

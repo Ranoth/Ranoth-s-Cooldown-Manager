@@ -69,13 +69,16 @@ end
 
 --- Item data loads for every item the client sees; only tracked items need an update.
 function Trackers:OnItemInfoReceived(_, itemID)
+    local matched = false
     for id, entry in pairs(self.db.profile.entries) do
         local frame = frames[id]
         if frame and (((entry.kind == "item" or entry.kind == "toy") and entry.itemID == itemID)
             or (entry.kind == "slot" and entry.hideWithoutUse ~= false and frame.requestedItemID == itemID)) then
+            matched = true
             self:UpdateFrame(frame, entry)
         end
     end
+    if matched then self:RefreshSettingsLayout() end
 end
 
 function Trackers:Refresh()
@@ -117,6 +120,7 @@ function Trackers:Refresh()
         Safe:Notify(Viewers.MESSAGES.LAYOUT_UPDATED, key, Viewers:Get(key))
     end
     Addon:GetModule("Layout"):Request()
+    self:RefreshSettingsLayout()
 end
 function Trackers:OnProfileRefresh()
     Internal.InvalidateAvailability()
@@ -142,7 +146,10 @@ function Trackers:OnItemDataReceived(_, itemID, success)
             end
         end
     end
-    if matched then Options:Refresh() end
+    if matched then
+        Options:Refresh()
+        self:RefreshSettingsLayout()
+    end
 end
 
 function Trackers:OnInitialize()
@@ -151,6 +158,8 @@ function Trackers:OnInitialize()
 end
 
 function Trackers:OnEnable()
+    self:RegisterEvent("ADDON_LOADED", "OnSettingsAddonLoaded")
+    self:InstallSettingsIntegration()
     Internal.InvalidateAvailability()
     self:RegisterEvent("SPELLS_CHANGED", "OnSpellbookChanged")
     self:RegisterEvent("PET_BAR_UPDATE", "OnSpellbookChanged")
