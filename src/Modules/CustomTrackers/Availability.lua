@@ -6,6 +6,8 @@ local Printer = Addon:GetModule("Printer")
 local availableSpells = {}
 local checkedSpells = {}
 local availabilityDirty = true
+local specOrderDirty = false
+local lastSpecID
 function Trackers:IsAvailable(entry)
     return entry.kind ~= "cooldown" or entry.hideUnavailable == false or availableSpells[entry.spellID] == true
 end
@@ -49,9 +51,17 @@ function Trackers:OnSpellbookChanged(event, unit)
     if (event == "UNIT_PET" or event == "PLAYER_SPECIALIZATION_CHANGED") and unit ~= "player" then return end
     if event == "PLAYER_REGEN_ENABLED" then self:OnSettingsCombatEnded() end
     if event == "PLAYER_REGEN_ENABLED" and not availabilityDirty then return end
+    if event == "PLAYER_SPECIALIZATION_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
+        local index = GetSpecialization()
+        local specID = index and GetSpecializationInfo(index) or 0
+        if event == "PLAYER_SPECIALIZATION_CHANGED" or specID ~= lastSpecID then specOrderDirty = true end
+        lastSpecID = specID
+    end
     availabilityDirty = true
     if InCombatLockdown() then return end
-    if self:RefreshAvailability() then
+    local changed = self:RefreshAvailability()
+    if changed or specOrderDirty then
+        specOrderDirty = false
         self:Refresh()
     else
         -- Talents can still change a tracked spell's icon or charges.

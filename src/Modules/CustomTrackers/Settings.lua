@@ -59,12 +59,13 @@ local function positionsFor(items, positions)
     return positions
 end
 
-local function saveOrder(items, oldItems, group, oldGroup, entry)
+local function saveOrder(items, oldItems, group, oldGroup, trackerID)
     local positions = positionsFor(items, oldGroup ~= group and positionsFor(oldItems) or nil)
-    if entry then
-        entry.group = group
+    if trackerID then
+        Trackers:SetEntryGroup(trackerID, group)
     else
-        Trackers.db.profile.nativeOrder = Trackers.db.profile.nativeOrder or {}
+        local spec = Trackers:GetSpecOrder(true)
+        spec.nativeOrder = spec.nativeOrder or {}
         local lists = { [group] = items }
         if oldGroup and oldGroup ~= group then lists[oldGroup] = oldItems end
         for key, list in pairs(lists) do
@@ -72,14 +73,13 @@ local function saveOrder(items, oldItems, group, oldGroup, entry)
             for _, item in ipairs(list) do
                 if not item.trackerID then order[#order + 1] = item:GetCooldownID() end
             end
-            Trackers.db.profile.nativeOrder[key] = order
+            spec.nativeOrder[key] = order
         end
     end
     for id, value in pairs(positions) do
         local current = Trackers.db.profile.entries[id]
         if current then
-            current.position = value.position
-            current.followingCooldownIDs = value.followingCooldownIDs
+            Trackers:SetPlacement(id, value.position, value.followingCooldownIDs)
         end
     end
     Trackers:Refresh()
@@ -134,7 +134,7 @@ function Trackers:FinishSettingsOrderChange(target, offset)
     end
     table.insert(items, position, source)
     self:CancelSettingsOrderChange()
-    saveOrder(items, oldItems, group, oldGroup, entry)
+    saveOrder(items, oldItems, group, oldGroup, source.trackerID)
 end
 
 local function moveDragIcon(x, y)
@@ -234,7 +234,7 @@ local function showTooltip(owner, item)
     local entry = entryFor(item)
     GameTooltip:SetText(item:IsEmptyCategory() and "Empty viewer"
         or entry and Trackers:GetEntryName(entry) or item:GetNameText())
-    GameTooltip:AddLine("Drag to position or move between viewers. Custom placement is saved in the RCM profile.", 1, 1, 1, true)
+    GameTooltip:AddLine("Drag to position or move between viewers. Order is saved per specialization in the RCM profile.", 1, 1, 1, true)
     GameTooltip:Show()
 end
 
@@ -287,7 +287,7 @@ local function createItem(display)
                             Printer:Print("This custom tracker is no longer enabled.")
                             return
                         end
-                        entry.group, entry.followingCooldownIDs = group, nil
+                        Trackers:SetEntryGroup(self.trackerID, group)
                         Trackers:Refresh()
                         Options:Refresh()
                     end)

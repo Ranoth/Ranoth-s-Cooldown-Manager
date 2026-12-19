@@ -104,8 +104,46 @@ function Trackers:SyncGeometry(key)
     end
 end
 
+function Trackers:GetSpecOrder(create)
+    local index = GetSpecialization()
+    local specID = index and GetSpecializationInfo(index)
+    local profile = self.db.profile
+    local orders = profile.specOrders
+    local key = specID or 0
+    if create then
+        orders = orders or {}
+        profile.specOrders = orders
+        orders[key] = orders[key] or {}
+    end
+    -- The legacy native order was shared across specs, so its original spec is unknown.
+    return orders and orders[key]
+end
+
+function Trackers:GetPlacement(id)
+    local order = self:GetSpecOrder()
+    return order and order.placements and order.placements[id] or self.db.profile.entries[id]
+end
+
+function Trackers:SetPlacement(id, position, following)
+    local order = self:GetSpecOrder(true)
+    order.placements = order.placements or {}
+    order.placements[id] = { position = position, followingCooldownIDs = following }
+end
+
+function Trackers:SetEntryGroup(id, group)
+    local profile = self.db.profile
+    local entry = profile.entries[id]
+    if entry.group == group then return end
+    entry.group, entry.followingCooldownIDs = group, nil
+    for _, order in pairs(profile.specOrders or {}) do
+        local placement = order.placements and order.placements[id]
+        if placement then placement.followingCooldownIDs = nil end
+    end
+end
+
 function Trackers:HasNativeOrder(key)
-    local order = self.db.profile.nativeOrder
+    local spec = self:GetSpecOrder()
+    local order = spec and spec.nativeOrder
     return self:IsEnabled() and order ~= nil and order[key] ~= nil and #order[key] > 0
 end
 
@@ -115,7 +153,14 @@ function Trackers:OrderItems(active, key)
         if active[i].frame.trackerID then custom[#custom + 1] = table.remove(active, i) end
     end
     key = key or custom[1] and self.db.profile.entries[custom[1].frame.trackerID].group
-    local order = key and self.db.profile.nativeOrder and self.db.profile.nativeOrder[key]
+    local spec = self:GetSpecOrder()
+    local nativeOrder = spec and spec.nativeOrder
+    local order = key and nativeOrder and nativeOrder[key]
+    local placements, entries = spec and spec.placements, self.db.profile.entries
+    local function placementFor(item)
+        local id = item.frame.trackerID
+        return placements and placements[id] or entries[id]
+    end
     if order then
         local indices, ranks = {}, {}
         for index, id in ipairs(order) do indices[id] = index end
@@ -128,16 +173,15 @@ function Trackers:OrderItems(active, key)
         table.sort(active, function(a, b) return ranks[a] < ranks[b] end)
     end
     table.sort(custom, function(a, b)
-        local pa = self.db.profile.entries[a.frame.trackerID].position
-        local pb = self.db.profile.entries[b.frame.trackerID].position
+        local pa, pb = placementFor(a).position, placementFor(b).position
         if pa ~= pb then return pa < pb end
         return a.frame.trackerID < b.frame.trackerID
     end)
     local previousPosition, nativePositions = 0, nil
     for customIndex, item in ipairs(custom) do
-        local entry = self.db.profile.entries[item.frame.trackerID]
-        local position = entry.position
-        if entry.followingCooldownIDs then
+        local placement = placementFor(item)
+        local position = placement.position
+        if placement.followingCooldownIDs then
             if not nativePositions then
                 nativePositions = {}
                 local nativeIndex = 0
@@ -151,7 +195,7 @@ function Trackers:OrderItems(active, key)
                 end
             end
             position = #active + 1
-            for _, id in ipairs(entry.followingCooldownIDs) do
+            for _, id in ipairs(placement.followingCooldownIDs) do
                 if nativePositions[id] then
                     position = nativePositions[id] + customIndex - 1
                     break

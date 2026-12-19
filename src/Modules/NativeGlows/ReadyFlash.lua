@@ -144,26 +144,52 @@ local function itemCooldown(item)
     local itemID = item.GetItemID and item:GetItemID()
     local toyID = item.GetToyID and item:GetToyID()
     if issecretvalue(slot) or issecretvalue(itemID) or issecretvalue(toyID) then return nil, true, true end
-    local start, length, enable, gcd
+    local categoryItem
+    if not slot and not itemID and not toyID then
+        local info = item.cooldownInfo
+        if issecretvalue(info) then return nil, true, true end
+        if type(info) == "table" then
+            local category = info.spellCategoryID
+            if issecretvalue(category) then return nil, true, true end
+            local fallback = Skin.Internal.CategoryItems[category]
+            if fallback then
+                categoryItem = info.lastItemIDForCategory
+                if issecretvalue(categoryItem) then return nil, true, true end
+                categoryItem = categoryItem or fallback
+            end
+        end
+    end
+    local start, length, enable, gcd, categoryGCD
     if slot then
         start, length, enable, gcd = GetInventoryItemCooldown("player", slot)
-    elseif toyID then
-        local info = C_Spell.GetItemCooldown(toyID)
+    elseif toyID or categoryItem then
+        local info = C_Spell.GetItemCooldown(toyID or categoryItem)
         if issecretvalue(info) then return nil, true, true end
-        if info then start, length, enable = info.startTime, info.duration, info.isEnabled end
+        if info then
+            start, length, enable = info.startTime, info.duration, info.isEnabled
+            if categoryItem then categoryGCD = info.isOnGCD end
+        end
     elseif itemID then
         start, length, enable = C_Item.GetItemCooldown(itemID)
     else
         return nil, false, false
     end
     if issecretvalue(start) or issecretvalue(length) or issecretvalue(enable) or issecretvalue(gcd) then
+        -- Only trust secret item timing when the API explicitly identifies a non-GCD cooldown.
+        if categoryItem and not issecretvalue(enable) and enable == true
+            and not issecretvalue(categoryGCD) and categoryGCD == false
+            and (issecretvalue(start) or start ~= nil) and (issecretvalue(length) or length ~= nil) then
+            local duration = C_DurationUtil.CreateDuration()
+            duration:SetTimeFromStart(start, length)
+            return duration, true, true
+        end
         return nil, true, true -- Unreadable: keep whatever is tracked rather than guess.
     end
     if not start or not length or length <= 0 or start + length <= GetTime() or (enable ~= 1 and enable ~= true) then
         return nil, false, true
     end
-    if toyID then
-        -- isOnGCD alone can also be true while the toy's own cooldown is running.
+    if toyID or categoryItem then
+        -- isOnGCD alone can also be true while the item's own cooldown is running.
         local global = C_Spell.GetSpellCooldown(61304)
         if issecretvalue(global) or not global then return nil, true, true end
         local globalStart, globalLength = global.startTime, global.duration
