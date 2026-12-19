@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.1.0...v1.1.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* Add toggle to hide enabled equipped items trackers when item slot doesn't have an on use effect. ([9b32d95](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/9b32d9540ac7f5cbc104faf38b9b944bed46ebb4))
+
 ## [1.1.0](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.0.2...v1.1.0) (2026-12-19)
 
 
