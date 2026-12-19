@@ -8,6 +8,7 @@ local function create(id)
     if reused then
         reused.trackerID = id
         reused.warnedCooldown = nil
+        reused.warnedEquipment = nil
         reused.warnedToyOwnership = nil
         reused.warnedToyGCD = nil
         reused.requestedItemID = nil

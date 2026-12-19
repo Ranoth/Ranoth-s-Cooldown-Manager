@@ -22,7 +22,7 @@ function Trackers:UpdateFrame(frame, entry)
     frame.equipSlot = entry.kind == "slot" and entry.slot or nil
     frame.itemID = (entry.kind == "item" or entry.kind == "toy") and entry.itemID or nil
     frame.toyID = entry.kind == "toy" and entry.itemID or nil
-    if not frame.itemID then frame.requestedItemID = nil end
+    if not frame.itemID and not frame.equipSlot then frame.requestedItemID = nil end
     if shown and entry.kind == "slot" then
         shown = Internal.UpdateEquippedCooldown(frame, entry)
     elseif shown and entry.kind == "item" then
@@ -71,7 +71,8 @@ end
 function Trackers:OnItemInfoReceived(_, itemID)
     for id, entry in pairs(self.db.profile.entries) do
         local frame = frames[id]
-        if frame and (entry.kind == "item" or entry.kind == "toy") and entry.itemID == itemID then
+        if frame and (((entry.kind == "item" or entry.kind == "toy") and entry.itemID == itemID)
+            or (entry.kind == "slot" and entry.hideWithoutUse ~= false and frame.requestedItemID == itemID)) then
             self:UpdateFrame(frame, entry)
         end
     end
@@ -125,9 +126,12 @@ end
 function Trackers:OnItemDataReceived(_, itemID, success)
     local matched, warned = false, false
     for id, entry in pairs(self.db.profile.entries) do
-        if (entry.kind == "item" or entry.kind == "toy") and entry.itemID == itemID then
-            matched = true
-            local frame = frames[id]
+        local itemTracker = (entry.kind == "item" or entry.kind == "toy") and entry.itemID == itemID
+        local frame = frames[id]
+        local equippedTracker = entry.kind == "slot" and entry.hideWithoutUse ~= false
+            and frame and frame.requestedItemID == itemID
+        if itemTracker or equippedTracker then
+            matched = matched or itemTracker
             if frame then
                 if success == false and not warned then
                     Printer:Print("Unable to load data for tracked item " .. itemID .. ".")

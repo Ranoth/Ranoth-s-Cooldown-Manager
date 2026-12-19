@@ -8,7 +8,7 @@ local draft = { spellID = "", itemID = "", kind = "cooldown", slot = 6, group = 
 function Trackers:GetOptions()
     local args = {
         description = { type = "description", order = 1,
-            name = "Track spell cooldowns, equipped items, bag items, or toys by item ID. Empty equipment slots and uncollected toys hide their icons; bag items stay visible and desaturated with a count of 0 when depleted. Custom buff tracking is not supported. Position is a slot in the combined icon group, managed here, not in Blizzard's menu. Custom icons follow the group's native icon scale, spacing, and row limit; RCM compact spacing only applies when Compact icons is enabled. Extra row space stays reserved while trackers are enabled to avoid combat overlap." },
+            name = "Track spell cooldowns, equipped items, bag items, or toys by item ID. Empty equipment slots and uncollected toys hide their icons; equipped items without an on-use effect are hidden by default. Bag items stay visible and desaturated with a count of 0 when depleted. Custom buff tracking is not supported. Position is a slot in the combined icon group, managed here, not in Blizzard's menu. Custom icons follow the group's native icon scale, spacing, and row limit; RCM compact spacing only applies when Compact icons is enabled. Extra row space stays reserved while trackers are enabled to avoid combat overlap." },
         spellID = { type = "input", name = "Spell ID", order = 2,
             hidden = function() return draft.kind ~= "cooldown" end,
             get = function() return draft.spellID end, set = function(_, value) draft.spellID = value end },
@@ -49,6 +49,11 @@ function Trackers:GetOptions()
                     desc = "Hide unless the ability is known or in your player or current pet spellbook. Checked outside combat; the last result is kept during combat.",
                     get = function() return entry.hideUnavailable ~= false end,
                     set = function(_, value) set("hideUnavailable", value) end },
+                hideWithoutUse = { type = "toggle", name = "Hide items without an on-use effect", order = 1.6,
+                    hidden = entry.kind ~= "slot",
+                    desc = "Hide this tracker when the equipped item has no on-use effect. Empty slots are always hidden.",
+                    get = function() return entry.hideWithoutUse ~= false end,
+                    set = function(_, value) set("hideWithoutUse", value) end },
                 enabled = { type = "toggle", name = "Enabled", order = 1,
                     get = function() return entry.enabled end, set = function(_, value) set("enabled", value) end },
                 group = { type = "select", name = "Group", order = 2, values = GROUPS,

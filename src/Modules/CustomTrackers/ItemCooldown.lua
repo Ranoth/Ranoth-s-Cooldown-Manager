@@ -35,12 +35,50 @@ end
 function Internal.UpdateEquippedCooldown(frame, entry)
     local texture = GetInventoryItemTexture("player", entry.slot)
     setIconTexture(frame, texture)
-    local shown = GetInventoryItemID("player", entry.slot) ~= nil
-    if shown then
-        local start, duration, enabled, gcd = GetInventoryItemCooldown("player", entry.slot)
-        setItemCooldown(frame, start, duration, enabled, gcd, SLOTS[entry.slot])
+    local itemID = GetInventoryItemID("player", entry.slot)
+    if issecretvalue(itemID) then
+        if not frame.warnedEquipment then
+            Printer:Print("Equipped item data for " .. SLOTS[entry.slot] .. " is restricted; hiding its tracker.")
+            frame.warnedEquipment = true
+        end
+        return false
     end
-    return shown
+    if not itemID then
+        frame.requestedItemID = nil
+        return false
+    end
+    if entry.hideWithoutUse ~= false then
+        if not C_Item.IsItemDataCachedByID(itemID) then
+            if frame.requestedItemID ~= itemID then
+                frame.requestedItemID = itemID
+                C_Item.RequestLoadItemDataByID(itemID)
+            end
+            return false
+        end
+        frame.requestedItemID = nil
+        local link = GetInventoryItemLink("player", entry.slot)
+        if issecretvalue(link) then
+            if not frame.warnedEquipment then
+                Printer:Print("Equipped item data for " .. SLOTS[entry.slot] .. " is restricted; hiding its tracker.")
+                frame.warnedEquipment = true
+            end
+            return false
+        end
+        local _, spellID = C_Item.GetItemSpell(link or itemID)
+        if issecretvalue(spellID) then
+            if not frame.warnedEquipment then
+                Printer:Print("On-use data for " .. SLOTS[entry.slot] .. " is restricted; hiding its tracker.")
+                frame.warnedEquipment = true
+            end
+            return false
+        end
+        if not spellID then return false end
+    else
+        frame.requestedItemID = nil
+    end
+    local start, duration, enabled, gcd = GetInventoryItemCooldown("player", entry.slot)
+    setItemCooldown(frame, start, duration, enabled, gcd, SLOTS[entry.slot])
+    return true
 end
 
 local function updateItem(frame, entry, toy)
