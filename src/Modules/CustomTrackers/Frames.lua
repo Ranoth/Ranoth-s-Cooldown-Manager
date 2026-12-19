@@ -9,6 +9,7 @@ local function create(id)
         reused.trackerID = id
         reused.warnedCooldown = nil
         reused.warnedToyOwnership = nil
+        reused.warnedToyGCD = nil
         reused.requestedItemID = nil
         frames[id] = reused
         return reused
@@ -30,6 +31,7 @@ local function create(id)
     frame.Cooldown:SetSwipeColor(0, 0, 0, 0.7)
     frame.Cooldown:SetEdgeTexture("Interface\\Cooldown\\UI-HUD-ActionBar-SecondaryCooldown")
     frame.Cooldown:SetDrawEdge(false)
+    frame.Cooldown:SetDrawBling(false)
     for _, region in ipairs({ frame.Cooldown:GetRegions() }) do
         if region:GetObjectType() == "FontString" then
             frame.countdownText = region

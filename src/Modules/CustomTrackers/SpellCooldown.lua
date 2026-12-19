@@ -30,17 +30,24 @@ function Internal.UpdateSpellCooldown(frame, entry)
     local count = frame.Applications.Applications
     setIconTexture(frame, C_Spell.GetSpellTexture(entry.spellID))
     local charges = C_Spell.GetSpellCharges(entry.spellID)
-    local duration
+    local duration, swipe
     if charges then
         frame.hasCharges = true
         duration = C_Spell.GetSpellChargeDuration(entry.spellID)
+        local zero = duration and duration:IsZero()
+        if not duration or (not issecretvalue(zero) and zero) then
+            swipe = C_Spell.GetSpellCooldownDuration(entry.spellID, false)
+        else
+            swipe = duration
+        end
         count:SetText(charges.currentCharges)
         desaturationCurves()
         frame.Icon:SetDesaturation(chargeDesaturation:Evaluate(charges.currentCharges))
     else
         duration = C_Spell.GetSpellCooldownDuration(entry.spellID, true)
+        swipe = C_Spell.GetSpellCooldownDuration(entry.spellID, false)
     end
-    if duration then frame.Cooldown:SetCooldownFromDurationObject(duration) end
+    if swipe then frame.Cooldown:SetCooldownFromDurationObject(swipe) end
     local zero = duration and not charges and duration:IsZero()
     -- Idle spells start no cooldown, so OnCooldownDone would never stop the poll.
     if duration and not charges and (issecretvalue(zero) or not zero) then

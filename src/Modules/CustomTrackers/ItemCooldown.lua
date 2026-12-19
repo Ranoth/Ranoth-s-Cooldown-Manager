@@ -5,7 +5,7 @@ local Internal = Trackers.Internal
 local Printer = Addon:GetModule("Printer")
 local SLOTS = Trackers.SLOTS
 local setIconTexture = Internal.SetIconTexture
-local function setItemCooldown(frame, start, duration, enabled, gcd, label)
+local function setItemCooldown(frame, start, duration, enabled, gcd, label, toy)
     if issecretvalue(start) or issecretvalue(duration) or issecretvalue(enabled) or issecretvalue(gcd) then
         if not frame.warnedCooldown then
             Printer:Print("Cooldown data for " .. label .. " is restricted and cannot be displayed.")
@@ -13,7 +13,22 @@ local function setItemCooldown(frame, start, duration, enabled, gcd, label)
         end
     elseif start and duration and duration > 0 and (enabled == 1 or enabled == true) and not gcd then
         frame.Cooldown:SetCooldown(start, duration)
-        frame.Icon:SetDesaturated(start + duration > GetTime())
+        local desaturate = start + duration > GetTime()
+        if toy and desaturate then
+            local global = C_Spell.GetSpellCooldown(61304)
+            if issecretvalue(global) or not global
+                or issecretvalue(global.startTime) or issecretvalue(global.duration)
+                or global.startTime == nil or global.duration == nil then
+                if not frame.warnedToyGCD then
+                    Printer:Print("Global cooldown data for " .. label .. " is unavailable; its icon will remain colored.")
+                    frame.warnedToyGCD = true
+                end
+                desaturate = false
+            elseif start == global.startTime and duration == global.duration then
+                desaturate = false
+            end
+        end
+        frame.Icon:SetDesaturated(desaturate)
     end
 end
 
@@ -41,7 +56,7 @@ local function updateItem(frame, entry, toy)
         if issecretvalue(info) then
             setItemCooldown(frame, info, nil, nil, false, "toy " .. entry.itemID)
         elseif info then
-            setItemCooldown(frame, info.startTime, info.duration, info.isEnabled, false, "toy " .. entry.itemID)
+            setItemCooldown(frame, info.startTime, info.duration, info.isEnabled, false, "toy " .. entry.itemID, true)
         end
     else
         local start, duration, enabled = C_Item.GetItemCooldown(entry.itemID)
