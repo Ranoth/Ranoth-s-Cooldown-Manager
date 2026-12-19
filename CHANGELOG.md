@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.0.2...v1.1.0) (2026-12-19)
+
+
+### Features
+
+* Add custom tracking for toys ([4737b17](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/4737b172097c732736350ce06f14fcd1f842d9df))
+* Add opacity setting for resource bars ([eef8eeb](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/eef8eeb3e35000c3b1b62f9d2eefc957eeef6c67))
+
+
+### Bug Fixes
+
+* Correct some visual inconsistencies with custom trackers ([d72cb09](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/d72cb09b3b3de208fb1468e1d82f0bf3dca0e096))
+
 ## [1.0.2](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.0.1...v1.0.2) (2026-12-02)
 
 
