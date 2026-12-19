@@ -20,12 +20,15 @@ function Trackers:UpdateFrame(frame, entry)
     frame.hasCharges = false
     frame.spellID = entry.kind == "cooldown" and entry.spellID or nil
     frame.equipSlot = entry.kind == "slot" and entry.slot or nil
-    frame.itemID = entry.kind == "item" and entry.itemID or nil
+    frame.itemID = (entry.kind == "item" or entry.kind == "toy") and entry.itemID or nil
+    frame.toyID = entry.kind == "toy" and entry.itemID or nil
     if not frame.itemID then frame.requestedItemID = nil end
     if shown and entry.kind == "slot" then
         shown = Internal.UpdateEquippedCooldown(frame, entry)
     elseif shown and entry.kind == "item" then
         Internal.UpdateBagCooldown(frame, entry)
+    elseif shown and entry.kind == "toy" then
+        shown = Internal.UpdateToyCooldown(frame, entry)
     elseif shown then
         Internal.UpdateSpellCooldown(frame, entry)
     end
@@ -40,7 +43,8 @@ function Trackers:Update(event)
     for id, entry in pairs(self.db.profile.entries) do
         local frame = frames[id]
         if frame and (not spells and not items or spells and entry.kind == "cooldown"
-            or items and (entry.kind == "slot" or entry.kind == "item")) then
+            or event == "SPELL_UPDATE_COOLDOWN" and entry.kind == "toy"
+            or items and (entry.kind == "slot" or entry.kind == "item" or entry.kind == "toy")) then
             self:UpdateFrame(frame, entry)
         end
     end
@@ -54,11 +58,22 @@ function Trackers:UpdateItems()
     end
 end
 
+function Trackers:OnToysUpdated(_, itemID)
+    for id, entry in pairs(self.db.profile.entries) do
+        local frame = frames[id]
+        if frame and entry.kind == "toy" and (not itemID or entry.itemID == itemID) then
+            self:UpdateFrame(frame, entry)
+        end
+    end
+end
+
 --- Item data loads for every item the client sees; only tracked items need an update.
 function Trackers:OnItemInfoReceived(_, itemID)
     for id, entry in pairs(self.db.profile.entries) do
         local frame = frames[id]
-        if frame and entry.kind == "item" and entry.itemID == itemID then self:UpdateFrame(frame, entry) end
+        if frame and (entry.kind == "item" or entry.kind == "toy") and entry.itemID == itemID then
+            self:UpdateFrame(frame, entry)
+        end
     end
 end
 
@@ -108,20 +123,22 @@ function Trackers:OnProfileRefresh()
 end
 
 function Trackers:OnItemDataReceived(_, itemID, success)
+    local matched, warned = false, false
     for id, entry in pairs(self.db.profile.entries) do
-        if entry.kind == "item" and entry.itemID == itemID then
+        if (entry.kind == "item" or entry.kind == "toy") and entry.itemID == itemID then
+            matched = true
             local frame = frames[id]
             if frame then
-                if success == false then
+                if success == false and not warned then
                     Printer:Print("Unable to load data for tracked item " .. itemID .. ".")
-                else
+                    warned = true
+                elseif success ~= false then
                     self:UpdateFrame(frame, entry)
                 end
             end
-            Options:Refresh()
-            return
         end
     end
+    if matched then Options:Refresh() end
 end
 
 function Trackers:OnInitialize()
@@ -139,6 +156,7 @@ function Trackers:OnEnable()
     self:RegisterEvent("SPELL_UPDATE_CHARGES", "Update")
     self:RegisterEvent("BAG_UPDATE_COOLDOWN", "Update")
     self:RegisterEvent("BAG_UPDATE_DELAYED", "UpdateItems")
+    self:RegisterEvent("TOYS_UPDATED", "OnToysUpdated")
     self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", "Refresh")
     self:RegisterEvent("GET_ITEM_INFO_RECEIVED", "OnItemInfoReceived")
     self:RegisterEvent("ITEM_DATA_LOAD_RESULT", "OnItemDataReceived")

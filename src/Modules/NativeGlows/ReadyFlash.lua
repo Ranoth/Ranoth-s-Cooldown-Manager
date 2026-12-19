@@ -142,10 +142,15 @@ end
 local function itemCooldown(item)
     local slot = item.GetEquipSlot and item:GetEquipSlot()
     local itemID = item.GetItemID and item:GetItemID()
-    if issecretvalue(slot) or issecretvalue(itemID) then return nil, true, true end
+    local toyID = item.GetToyID and item:GetToyID()
+    if issecretvalue(slot) or issecretvalue(itemID) or issecretvalue(toyID) then return nil, true, true end
     local start, length, enable, gcd
     if slot then
         start, length, enable, gcd = GetInventoryItemCooldown("player", slot)
+    elseif toyID then
+        local info = C_Spell.GetItemCooldown(toyID)
+        if issecretvalue(info) then return nil, true, true end
+        if info then start, length, enable = info.startTime, info.duration, info.isEnabled end
     elseif itemID then
         start, length, enable = C_Item.GetItemCooldown(itemID)
     else
@@ -156,6 +161,14 @@ local function itemCooldown(item)
     end
     if not start or not length or length <= 0 or start + length <= GetTime() or (enable ~= 1 and enable ~= true) then
         return nil, false, true
+    end
+    if toyID then
+        -- isOnGCD alone can also be true while the toy's own cooldown is running.
+        local global = C_Spell.GetSpellCooldown(61304)
+        if issecretvalue(global) or not global then return nil, true, true end
+        local globalStart, globalLength = global.startTime, global.duration
+        if issecretvalue(globalStart) or issecretvalue(globalLength) then return nil, true, true end
+        if globalStart == start and globalLength == length then return nil, true, true end
     end
     if gcd then return nil, true, true end
     local duration = C_DurationUtil.CreateDuration()

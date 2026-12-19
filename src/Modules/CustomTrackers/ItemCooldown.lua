@@ -28,8 +28,7 @@ function Internal.UpdateEquippedCooldown(frame, entry)
     return shown
 end
 
-function Internal.UpdateBagCooldown(frame, entry)
-    local count = frame.Applications.Applications
+local function updateItem(frame, entry, toy)
     setIconTexture(frame, C_Item.GetItemIconByID(entry.itemID) or 134400)
     local _, spellID = C_Item.GetItemSpell(entry.itemID)
     frame.spellID = spellID
@@ -37,9 +36,36 @@ function Internal.UpdateBagCooldown(frame, entry)
         frame.requestedItemID = entry.itemID
         C_Item.RequestLoadItemDataByID(entry.itemID)
     end
+    if toy then
+        local info = C_Spell.GetItemCooldown(entry.itemID)
+        if issecretvalue(info) then
+            setItemCooldown(frame, info, nil, nil, false, "toy " .. entry.itemID)
+        elseif info then
+            setItemCooldown(frame, info.startTime, info.duration, info.isEnabled, false, "toy " .. entry.itemID)
+        end
+    else
+        local start, duration, enabled = C_Item.GetItemCooldown(entry.itemID)
+        setItemCooldown(frame, start, duration, enabled, false, "item " .. entry.itemID)
+    end
+end
+
+function Internal.UpdateBagCooldown(frame, entry)
+    updateItem(frame, entry)
     local quantity = C_Item.GetItemCount(entry.itemID, false, false, false, false)
-    count:SetText(quantity)
-    local start, duration, enabled = C_Item.GetItemCooldown(entry.itemID)
-    setItemCooldown(frame, start, duration, enabled, false, "item " .. entry.itemID)
+    frame.Applications.Applications:SetText(quantity)
     if not issecretvalue(quantity) and quantity == 0 then frame.Icon:SetDesaturated(true) end
+end
+
+function Internal.UpdateToyCooldown(frame, entry)
+    local owned = PlayerHasToy(entry.itemID)
+    if issecretvalue(owned) then
+        if not frame.warnedToyOwnership then
+            Printer:Print("Ownership of toy " .. entry.itemID .. " is restricted; hiding its tracker.")
+            frame.warnedToyOwnership = true
+        end
+        return false
+    end
+    if not owned then return false end
+    updateItem(frame, entry, true)
+    return true
 end

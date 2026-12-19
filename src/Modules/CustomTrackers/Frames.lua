@@ -8,6 +8,7 @@ local function create(id)
     if reused then
         reused.trackerID = id
         reused.warnedCooldown = nil
+        reused.warnedToyOwnership = nil
         reused.requestedItemID = nil
         frames[id] = reused
         return reused
@@ -66,6 +67,7 @@ local function create(id)
     frame.GetSpellID = function(self) return self.spellID end
     frame.GetEquipSlot = function(self) return self.equipSlot end
     frame.GetItemID = function(self) return self.itemID end
+    frame.GetToyID = function(self) return self.toyID end
     frame.GetCooldownFrame = function(self) return self.Cooldown end
     frame.HasVisualDataSource_Charges = function(self) return self.hasCharges end
     frame.isCustomTracker = true
