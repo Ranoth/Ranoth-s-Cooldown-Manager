@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.1.1...v1.2.0) (2026-12-19)
+
+
+### Features
+
+* Add custom trackers to Blizzard's Cooldown Manager native menu. You can now drag and drop them where you want them! (This was painful to implement) ([c6fd065](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/c6fd0654f25f5bd0ff1e9a1cf6dcbabe91adfed3))
+* Add support for spec multiple with custom tracker positions. The trackers themeselves are profile based but their position in the Cooldown Manager depends on your spec to emulate Blizzard behavior. ([dac12eb](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/dac12eb0c24f0f0f7beadc548ac5b7b3a42b20cc))
+
 ## [1.1.1](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.1.0...v1.1.1) (2026-12-19)
 
 
