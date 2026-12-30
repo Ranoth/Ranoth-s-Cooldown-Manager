@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.2.0...v1.2.1) (2026-12-30)
+
+
+### Features
+
+* Grey out Healthstones icon when Healthstones are not in the bag. ([6d00a15](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/commit/6d00a15b626747ebc840f769b5beb35c3bee83ea))
+
 ## [1.2.0](https://github.com/Ranoth/Ranoth-s-Cooldown-Manager/compare/v1.1.1...v1.2.0) (2026-12-19)
 
 
