@@ -13,6 +13,7 @@ local countdownFontString, countFontString = Internal.CountdownFontString, Inter
 local CATEGORY_ITEMS, itemCounts = Internal.CategoryItems, Internal.ItemCounts
 local countItems, countOwners, countHooked = Internal.CountItems, Internal.CountOwners, Internal.CountHooked
 local applyItemCount, refreshItemCount = Internal.ApplyItemCount, Internal.RefreshItemCount
+local restoreItemIcon = Internal.RestoreItemIcon
 --- Settings changes invalidate the viewer's styling; layout messages only reconcile changed items.
 --- @param key string One of Skin.KEYS
 --- @param incremental boolean|nil Keep styling already applied to unchanged frames.
@@ -55,7 +56,7 @@ function Skin:Apply(key, incremental)
             item:HookScript("OnShow", refreshItemCount)
         end
         local info = item.cooldownInfo
-        local tracked = self.db.profile.itemCount and type(info) == "table" and CATEGORY_ITEMS[info.spellCategoryID]
+        local tracked = type(info) == "table" and CATEGORY_ITEMS[info.spellCategoryID]
         countItems[item] = tracked and key or nil
         applyItemCount(item, s, dirty)
     end
@@ -68,6 +69,7 @@ function Skin:Apply(key, incremental)
             if not active then
                 countItems[item] = nil
                 countOwners[item] = nil
+                restoreItemIcon(item)
                 local text = itemCounts[item]
                 if text then text.holder:Hide() end
             end
@@ -165,4 +167,8 @@ function Skin:OnEnable()
     self:RegisterEvent("BAG_UPDATE_DELAYED", "UpdateCounts")
     self:RegisterEvent("SPELL_UPDATE_COOLDOWN", "UpdateCounts")
     self:ApplyAll()
+end
+
+function Skin:OnDisable()
+    for item in pairs(countItems) do restoreItemIcon(item) end
 end
